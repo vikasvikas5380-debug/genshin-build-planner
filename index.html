@@ -11,7 +11,11 @@
 
   <link rel="canonical" href="https://vikasvikas5380-debug.github.io/genshin-build-planner/">
 
-  <meta name="theme-color" content="#10121a">
+  <meta name="theme-color" content="#0B0F19">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Genshin Build Planner">
@@ -52,31 +56,48 @@
       <span>Genshin Build Planner</span>
     </div>
 
+    <button
+      id="navToggle"
+      class="nav-toggle"
+      type="button"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+    >
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
 
-    <div class="nav-links">
+    <div class="nav-links" id="navLinks">
 
-      <a href="#dashboard">
-        Dashboard
+      <a href="#dashboard" class="is-active">
+        <span class="nav-icon" aria-hidden="true">◈</span>
+        <span>Dashboard</span>
       </a>
 
       <a href="#characters">
-        Characters
+        <span class="nav-icon" aria-hidden="true">✦</span>
+        <span>Characters</span>
       </a>
 
       <a href="#calculator">
-        Calculator
+        <span class="nav-icon" aria-hidden="true">⚔</span>
+        <span>Calculator</span>
       </a>
 
       <a href="#builds">
-        Builds
+        <span class="nav-icon" aria-hidden="true">❖</span>
+        <span>Builds</span>
       </a>
 
       <a href="#materials">
-        Materials
+        <span class="nav-icon" aria-hidden="true">◇</span>
+        <span>Materials</span>
       </a>
 
       <a href="#inventory">
-        Inventory
+        <span class="nav-icon" aria-hidden="true">◫</span>
+        <span>Inventory</span>
       </a>
 
     </div>
@@ -439,64 +460,95 @@
             <button
               class="filter-button active"
               data-element="All"
+              data-tooltip="All Elements"
+              title="All Elements"
+              aria-label="Filter by All Elements"
             >
-              All
+              <span class="filter-label">All</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Pyro"
+              data-tooltip="Pyro"
+              title="Pyro"
+              aria-label="Filter by Pyro"
             >
-              Pyro
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/pyro.png" alt="" aria-hidden="true">
+              <span class="filter-label">Pyro</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Hydro"
+              data-tooltip="Hydro"
+              title="Hydro"
+              aria-label="Filter by Hydro"
             >
-              Hydro
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/hydro.png" alt="" aria-hidden="true">
+              <span class="filter-label">Hydro</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Electro"
+              data-tooltip="Electro"
+              title="Electro"
+              aria-label="Filter by Electro"
             >
-              Electro
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/electro.png" alt="" aria-hidden="true">
+              <span class="filter-label">Electro</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Dendro"
+              data-tooltip="Dendro"
+              title="Dendro"
+              aria-label="Filter by Dendro"
             >
-              Dendro
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/dendro.png" alt="" aria-hidden="true">
+              <span class="filter-label">Dendro</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Cryo"
+              data-tooltip="Cryo"
+              title="Cryo"
+              aria-label="Filter by Cryo"
             >
-              Cryo
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/cryo.png" alt="" aria-hidden="true">
+              <span class="filter-label">Cryo</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Anemo"
+              data-tooltip="Anemo"
+              title="Anemo"
+              aria-label="Filter by Anemo"
             >
-              Anemo
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/anemo.png" alt="" aria-hidden="true">
+              <span class="filter-label">Anemo</span>
             </button>
 
 
             <button
               class="filter-button"
               data-element="Geo"
+              data-tooltip="Geo"
+              title="Geo"
+              aria-label="Filter by Geo"
             >
-              Geo
+              <img class="filter-icon-img element-icon-img" src="assets/icons/elements/geo.png" alt="" aria-hidden="true">
+              <span class="filter-label">Geo</span>
             </button>
 
           </div>
@@ -557,48 +609,71 @@
               <button
                 class="weapon-filter-button active"
                 data-weapon="All"
+                data-tooltip="All Weapons"
+                title="All Weapons"
+                aria-label="Filter by All Weapons"
               >
-                ✦ All Weapons
+                <span class="filter-label">All Weapons</span>
               </button>
 
 
               <button
                 class="weapon-filter-button"
                 data-weapon="Sword"
+                data-tooltip="Sword"
+                title="Sword"
+                aria-label="Filter by Sword"
               >
-                ⚔ Sword
+                <img class="filter-icon-img weapon-icon-img" src="assets/icons/weapons/sword.png" alt="" aria-hidden="true">
+                <span class="filter-label">Sword</span>
               </button>
 
 
               <button
                 class="weapon-filter-button"
                 data-weapon="Claymore"
+                data-tooltip="Claymore"
+                title="Claymore"
+                aria-label="Filter by Claymore"
               >
-                ◈ Claymore
+                <img class="filter-icon-img weapon-icon-img" src="assets/icons/weapons/claymore.png" alt="" aria-hidden="true">
+                <span class="filter-label">Claymore</span>
               </button>
 
 
               <button
                 class="weapon-filter-button"
                 data-weapon="Polearm"
+                data-tooltip="Polearm"
+                title="Polearm"
+                aria-label="Filter by Polearm"
               >
-                ⟐ Polearm
+                <img class="filter-icon-img weapon-icon-img" src="assets/icons/weapons/polearm.png" alt="" aria-hidden="true">
+                <span class="filter-label">Polearm</span>
               </button>
 
 
               <button
                 class="weapon-filter-button"
                 data-weapon="Catalyst"
+                data-tooltip="Catalyst"
+                title="Catalyst"
+                aria-label="Filter by Catalyst"
               >
-                ✧ Catalyst
+                <img class="filter-icon-img weapon-icon-img" src="assets/icons/weapons/catalyst.png" alt="" aria-hidden="true">
+                <span class="filter-label">Catalyst</span>
               </button>
 
 
               <button
                 class="weapon-filter-button"
                 data-weapon="Bow"
+                data-tooltip="Bow"
+                title="Bow"
+                aria-label="Filter by Bow"
               >
-                ⌁ Bow
+                <img class="filter-icon-img weapon-icon-img" src="assets/icons/weapons/bow.png" alt="" aria-hidden="true">
+                <span class="filter-label">Bow</span>
               </button>
 
           </div>

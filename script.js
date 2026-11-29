@@ -866,6 +866,14 @@ function displayCharacters() {
       card.className =
         "character-card";
 
+      card.dataset.element = String(
+        character.element || ""
+      ).toLowerCase();
+
+      card.dataset.rarity = String(
+        character.rarity || ""
+      );
+
       const owned =
         isCharacterOwned(character);
 
@@ -1704,3 +1712,60 @@ displayCharacters();
 */
 
 resetBuildTargets();
+
+
+/* =========================================
+   NAVIGATION ACTIVE STATE & MOBILE MENU
+========================================= */
+
+(function initializeNavigationEnhancements() {
+  const navToggle = document.getElementById("navToggle");
+  const navLinksContainer = document.getElementById("navLinks");
+
+  if (navToggle && navLinksContainer) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navLinksContainer.classList.toggle("is-open");
+      navToggle.classList.toggle("is-open", isOpen);
+      navToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    navLinksContainer.addEventListener("click", (event) => {
+      const link = event.target.closest("a[href^='#']");
+      if (!link) return;
+      navLinksContainer.classList.remove("is-open");
+      navToggle.classList.remove("is-open");
+      navToggle.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function updateActiveNavLink() {
+    const links = Array.from(
+      document.querySelectorAll(".nav-links a[href^='#']")
+    );
+    if (!links.length) return;
+
+    const scrollPosition = window.scrollY + 140;
+    let activeHash = links[0].getAttribute("href");
+
+    links.forEach((link) => {
+      const hash = link.getAttribute("href");
+      if (!hash || hash.length < 2) return;
+      const target = document.getElementById(hash.slice(1));
+      if (target && target.offsetTop <= scrollPosition) {
+        activeHash = hash;
+      }
+    });
+
+    links.forEach((link) => {
+      link.classList.toggle(
+        "is-active",
+        link.getAttribute("href") === activeHash
+      );
+    });
+  }
+
+  window.addEventListener("scroll", updateActiveNavLink, { passive: true });
+  window.addEventListener("hashchange", updateActiveNavLink);
+  window.addEventListener("load", updateActiveNavLink);
+  updateActiveNavLink();
+})();
