@@ -2715,34 +2715,6 @@ body .ed-button {
   font-size: 18px;
 }
 
-.dashboard-resin-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 30px;
-}
-
-.dashboard-resin-grid div {
-  display: flex;
-  min-height: 84px;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 13px;
-  background: rgba(8, 13, 29, 0.52);
-  border: 1px solid rgba(183, 199, 240, 0.12);
-  border-radius: 11px;
-}
-
-.dashboard-resin-grid span {
-  color: var(--text-dim);
-  font-size: 10px;
-}
-
-.dashboard-resin-grid strong {
-  color: var(--text);
-  font-size: 12px;
-}
-
 .dashboard-empty-note {
   margin-top: 18px;
   color: var(--text-dim);
@@ -3006,8 +2978,7 @@ body .ed-button {
   }
 
   .dashboard-stat-grid,
-  .dashboard-link-grid,
-  .dashboard-resin-grid {
+  .dashboard-link-grid {
     grid-template-columns: 1fr;
   }
 
