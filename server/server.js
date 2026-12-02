@@ -7,8 +7,57 @@ require("dotenv").config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.json({ limit: "1mb" }));
+app.set("trust proxy", 1);
+
+const DEFAULT_ALLOWED_ORIGINS = [
+    "https://vikasvikas5380-debug.github.io"
+];
+
+const EXTRA_ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+const ALLOWED_ORIGINS = new Set([
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...EXTRA_ALLOWED_ORIGINS
+]);
+
+function isAllowedOrigin(origin) {
+    if (!origin) {
+        return true;
+    }
+
+    if (ALLOWED_ORIGINS.has(origin)) {
+        return true;
+    }
+
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(origin);
+}
+
+app.use(cors({
+    origin(origin, callback) {
+        if (isAllowedOrigin(origin)) {
+            callback(null, true);
+            return;
+        }
+
+        callback(null, false);
+    },
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type"]
+}));
+
+const feedbackJsonParser = express.json({ limit: "16kb" });
+
+app.use((req, res, next) => {
+    if (req.path === "/api/feedback") {
+        next();
+        return;
+    }
+
+    express.json({ limit: "1mb" })(req, res, next);
+});
 
 const MONGODB_URI =
     process.env.MONGODB_URI || "mongodb://localhost:27017";
@@ -21,6 +70,7 @@ const client = new MongoClient(MONGODB_URI);
 let database;
 let inventoryCollection;
 let farmingScheduleCollection;
+let feedbackCollection;
 
 const WEEK_DAYS = [
     "Monday",
@@ -32,11 +82,166 @@ const WEEK_DAYS = [
     "Sunday"
 ];
 
+const FEEDBACK_CATEGORIES = [
+    "Feature Request",
+    "Bug Report",
+    "UI / Design Improvement",
+    "Character Data Correction",
+    "Material Calculation Issue",
+    "General Suggestion"
+];
+
+const FEEDBACK_RATE_WINDOW_MS = 10 * 60 * 1000;
+const FEEDBACK_RATE_MAX =
+    Number(process.env.FEEDBACK_RATE_LIMIT_MAX) > 0
+        ? Number(process.env.FEEDBACK_RATE_LIMIT_MAX)
+        : 10;
+const feedbackRateBuckets = new Map();
+
 function normalizeMaterialName(name) {
     return String(name || "")
         .trim()
         .toLowerCase()
         .replace(/\s+/g, " ");
+}
+
+function sanitizeText(value, { multiline = false } = {}) {
+    let text = String(value ?? "");
+
+    text = text.replace(/\r\n?/g, "\n");
+
+    if (multiline) {
+        text = text.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "");
+    } else {
+        text = text.replace(/[\u0000-\u001F\u007F]/g, " ");
+    }
+
+    text = text.replace(/[<>]/g, "");
+
+    if (multiline) {
+        text = text.replace(/[ \t]+\n/g, "\n").replace(/\n{4,}/g, "\n\n\n");
+    } else {
+        text = text.replace(/\s+/g, " ");
+    }
+
+    return text.trim();
+}
+
+function checkFeedbackRateLimit(req, res, next) {
+    const now = Date.now();
+    const clientIp = String(req.ip || req.socket?.remoteAddress || "unknown");
+
+    for (const [key, timestamps] of feedbackRateBuckets.entries()) {
+        const recent = timestamps.filter(ts => now - ts < FEEDBACK_RATE_WINDOW_MS);
+        if (recent.length === 0) {
+            feedbackRateBuckets.delete(key);
+        } else {
+            feedbackRateBuckets.set(key, recent);
+        }
+    }
+
+    const recentSubmissions = (feedbackRateBuckets.get(clientIp) || [])
+        .filter(ts => now - ts < FEEDBACK_RATE_WINDOW_MS);
+
+    if (recentSubmissions.length >= FEEDBACK_RATE_MAX) {
+        return res.status(429).json({
+            success: false,
+            message: "Too many feedback submissions. Please wait a few minutes before trying again."
+        });
+    }
+
+    recentSubmissions.push(now);
+    feedbackRateBuckets.set(clientIp, recentSubmissions);
+    next();
+}
+
+function validateFeedbackPayload(body) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return {
+            valid: false,
+            message: "Invalid feedback payload."
+        };
+    }
+
+    const name = sanitizeText(body.name);
+    const category = sanitizeText(body.category);
+    const subject = sanitizeText(body.subject);
+    const description = sanitizeText(body.description, { multiline: true });
+    const rawEmail = sanitizeText(body.email).toLowerCase();
+
+    if (name.length > 80) {
+        return {
+            valid: false,
+            message: "Name must be 80 characters or fewer."
+        };
+    }
+
+    if (!FEEDBACK_CATEGORIES.includes(category)) {
+        return {
+            valid: false,
+            message: "Please select a valid feedback category."
+        };
+    }
+
+    let rating = null;
+    if (
+        body.rating !== undefined &&
+        body.rating !== null &&
+        body.rating !== ""
+    ) {
+        const numericRating = Number(body.rating);
+        if (
+            !Number.isInteger(numericRating) ||
+            numericRating < 1 ||
+            numericRating > 5
+        ) {
+            return {
+                valid: false,
+                message: "Rating must be a whole number between 1 and 5."
+            };
+        }
+        rating = numericRating;
+    }
+
+    if (!subject || subject.length > 120) {
+        return {
+            valid: false,
+            message: "Subject is required and must be 1–120 characters."
+        };
+    }
+
+    if (!description || description.length > 2000) {
+        return {
+            valid: false,
+            message: "Description is required and must be 1–2000 characters."
+        };
+    }
+
+    if (rawEmail) {
+        if (
+            rawEmail.length > 160 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)
+        ) {
+            return {
+                valid: false,
+                message: "Please provide a valid email address."
+            };
+        }
+    }
+
+    return {
+        valid: true,
+        document: {
+            name,
+            category,
+            rating,
+            subject,
+            description,
+            email: rawEmail,
+            status: "new",
+            createdAt: new Date()
+        }
+    };
 }
 
 async function connectDatabase() {
@@ -50,9 +255,11 @@ async function connectDatabase() {
         farmingScheduleCollection =
             database.collection("farmingSchedules");
 
+        feedbackCollection = database.collection("feedback");
+
         console.log("MongoDB connected successfully.");
         console.log(`Database: ${DATABASE_NAME}`);
-        console.log("Collections: inventory, farmingSchedules");
+        console.log("Collections: inventory, farmingSchedules, feedback");
     } catch (error) {
         console.error("MongoDB connection failed:", error);
         process.exit(1);
@@ -76,6 +283,52 @@ app.get("/api/health", async (req, res) => {
         });
     }
 });
+
+/* =========================================================
+   FEEDBACK API
+========================================================= */
+
+app.post(
+    "/api/feedback",
+    feedbackJsonParser,
+    checkFeedbackRateLimit,
+    async (req, res) => {
+        try {
+            if (!feedbackCollection) {
+                return res.status(503).json({
+                    success: false,
+                    message: "Feedback service is temporarily unavailable."
+                });
+            }
+
+            const validation = validateFeedbackPayload(req.body);
+
+            if (!validation.valid) {
+                return res.status(400).json({
+                    success: false,
+                    message: validation.message
+                });
+            }
+
+            const result = await feedbackCollection.insertOne(
+                validation.document
+            );
+
+            res.status(201).json({
+                success: true,
+                message: "Thank you for helping us improve!",
+                feedbackId: result.insertedId
+            });
+        } catch (error) {
+            console.error("POST feedback error:", error);
+
+            res.status(500).json({
+                success: false,
+                message: "Unable to submit feedback right now. Please try again later."
+            });
+        }
+    }
+);
 
 /* =========================================================
    INVENTORY API
@@ -408,6 +661,24 @@ app.delete("/api/farming-schedule", async (req, res) => {
             message: "Unable to clear the farming schedule."
         });
     }
+});
+
+app.use((error, req, res, next) => {
+    if (error && error.type === "entity.too.large") {
+        return res.status(413).json({
+            success: false,
+            message: "Request payload is too large."
+        });
+    }
+
+    if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid JSON request body."
+        });
+    }
+
+    next(error);
 });
 
 /* =========================================================
