@@ -5,7 +5,7 @@
 
     // Set this to your deployed Render backend URL (without a trailing slash)
     // Example: "https://genshin-build-planner-api.onrender.com"
-    const PRODUCTION_API_BASE_URL = "";
+    const PRODUCTION_API_BASE_URL = "https://genshin-build-planner.onrender.com";
 
     const hostname = String(window.location.hostname || "").toLowerCase();
     const isLocalHost =
