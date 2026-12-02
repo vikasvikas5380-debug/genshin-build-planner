@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F4F5F7">
+
+  <title>Admin Feedback Dashboard – Genshin Build Planner</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- ======================================================
+       TOPBAR
+       ====================================================== -->
+  <header class="admin-navbar">
+    <div class="admin-brand">
+      <span class="admin-logo-mark" aria-hidden="true">✦</span>
+      <div>
+        <span class="admin-brand-kicker">PALAIS MERMONIA · ADMIN CONSOLE</span>
+        <strong class="admin-brand-title">Genshin Build Planner</strong>
+      </div>
+    </div>
+
+    <div class="admin-nav-actions">
+      <span id="adminEnvBadge" class="admin-env-badge">Checking API...</span>
+      <a href="index.html" class="admin-btn admin-btn-secondary">
+        Back to Planner
+      </a>
+      <button id="adminLogoutButton" class="admin-btn admin-btn-outline" type="button" hidden>
+        Sign Out
+      </button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+
+    <!-- ====================================================
+         LOGIN VIEW
+         ==================================================== -->
+    <section id="adminLoginSection" class="admin-login-section">
+      <div class="admin-login-card">
+        <p class="admin-kicker">RESTRICTED ACCESS</p>
+        <h1>Administrator Sign In</h1>
+        <p class="admin-login-subtitle">
+          Enter your server admin secret to view visitor feedback, update statuses, and manage entries.
+        </p>
+
+        <form id="adminLoginForm" class="admin-login-form" novalidate>
+          <div id="adminLoginError" class="admin-alert admin-alert-error" role="alert" hidden></div>
+
+          <label class="admin-field" for="adminSecretInput">
+            <span>Admin Secret</span>
+            <div class="admin-password-wrap">
+              <input
+                id="adminSecretInput"
+                name="secret"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter admin secret"
+                required
+              >
+              <button
+                id="adminToggleSecretButton"
+                class="admin-eye-btn"
+                type="button"
+                aria-label="Show admin secret"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </label>
+
+          <button id="adminLoginButton" class="admin-btn admin-btn-primary admin-login-submit" type="submit">
+            <span class="admin-btn-spinner" aria-hidden="true"></span>
+            <span class="admin-btn-label">Sign In to Dashboard</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ====================================================
+         DASHBOARD VIEW
+         ==================================================== -->
+    <section id="adminDashboardSection" class="admin-dashboard-section" hidden>
+
+      <div class="admin-page-header">
+        <div>
+          <p class="admin-kicker">VISITOR SUBMISSIONS</p>
+          <h1>Feedback Dashboard</h1>
+          <p class="admin-page-subtitle">
+            Review suggestions, bug reports, and data corrections submitted from Genshin Build Planner.
+          </p>
+        </div>
+
+        <button id="adminRefreshButton" class="admin-btn admin-btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      <div id="adminNotice" class="admin-alert" role="status" aria-live="polite" hidden></div>
+
+      <!-- SUMMARY CARDS -->
+      <div class="admin-stats-grid">
+        <article class="admin-stat-card admin-stat-card-total">
+          <div class="admin-stat-top">
+            <span class="admin-stat-label">Total Feedback</span>
+            <span class="admin-stat-icon" aria-hidden="true">◈</span>
+          </div>
+          <strong id="statTotal" class="admin-stat-value">0</strong>
+          <small>All recorded submissions</small>
+        </article>
+
+        <article class="admin-stat-card">
+          <div class="admin-stat-top">
+            <span class="admin-stat-label">New Feedback</span>
+            <span class="admin-stat-icon admin-stat-icon-new" aria-hidden="true">✦</span>
+          </div>
+          <strong id="statNew" class="admin-stat-value">0</strong>
+          <small>Awaiting review</small>
+        </article>
+
+        <article class="admin-stat-card">
+          <div class="admin-stat-top">
+            <span class="admin-stat-label">Reviewed Feedback</span>
+            <span class="admin-stat-icon admin-stat-icon-reviewed" aria-hidden="true">◇</span>
+          </div>
+          <strong id="statReviewed" class="admin-stat-value">0</strong>
+          <small>Under consideration</small>
+        </article>
+
+        <article class="admin-stat-card">
+          <div class="admin-stat-top">
+            <span class="admin-stat-label">Resolved Feedback</span>
+            <span class="admin-stat-icon admin-stat-icon-resolved" aria-hidden="true">✓</span>
+          </div>
+          <strong id="statResolved" class="admin-stat-value">0</strong>
+          <small>Addressed or closed</small>
+        </article>
+      </div>
+
+      <!-- SEARCH & FILTER TOOLBAR -->
+      <section class="admin-toolbar-card" aria-label="Search and filter feedback">
+        <div class="admin-toolbar-grid">
+          <label class="admin-field admin-search-field" for="adminSearchInput">
+            <span>Search</span>
+            <input
+              id="adminSearchInput"
+              type="search"
+              placeholder="Search by subject, visitor name, or description..."
+            >
+          </label>
+
+          <label class="admin-field" for="adminCategoryFilter">
+            <span>Category</span>
+            <select id="adminCategoryFilter">
+              <option value="All">All Categories</option>
+              <option value="Feature Request">Feature Request</option>
+              <option value="Bug Report">Bug Report</option>
+              <option value="UI / Design Improvement">UI / Design Improvement</option>
+              <option value="Character Data Correction">Character Data Correction</option>
+              <option value="Material Calculation Issue">Material Calculation Issue</option>
+              <option value="General Suggestion">General Suggestion</option>
+            </select>
+          </label>
+
+          <label class="admin-field" for="adminStatusFilter">
+            <span>Status</span>
+            <select id="adminStatusFilter">
+              <option value="All">All Statuses</option>
+              <option value="new">New</option>
+              <option value="reviewed">Reviewed</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </label>
+
+          <div class="admin-toolbar-actions">
+            <button id="adminClearFiltersButton" class="admin-btn admin-btn-secondary" type="button">
+              Clear Filters
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-toolbar-meta">
+          <span id="adminResultCount">Showing 0 submissions</span>
+          <span>Sorted newest first</span>
+        </div>
+      </section>
+
+      <!-- FEEDBACK LIST PANEL -->
+      <section class="admin-list-panel" aria-label="Feedback submissions">
+        <div id="adminLoadingState" class="admin-state-box" hidden>
+          <div class="admin-spinner" aria-hidden="true"></div>
+          <p>Loading feedback submissions...</p>
+        </div>
+
+        <div id="adminErrorState" class="admin-state-box admin-state-error" hidden>
+          <p id="adminErrorStateMessage">Unable to load feedback.</p>
+          <button id="adminRetryButton" class="admin-btn admin-btn-primary" type="button">
+            Retry
+          </button>
+        </div>
+
+        <div id="adminEmptyState" class="admin-state-box" hidden>
+          <span class="admin-empty-mark" aria-hidden="true">◇</span>
+          <h2 id="adminEmptyTitle">No feedback submissions yet</h2>
+          <p id="adminEmptyCopy">Visitor feedback submitted from the main planner will appear here.</p>
+        </div>
+
+        <div id="adminTableWrap" class="admin-table-wrap" hidden>
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Visitor</th>
+                <th>Category</th>
+                <th>Subject</th>
+                <th>Rating</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th class="admin-col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="adminCardList" class="admin-card-list" hidden></div>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- ======================================================
+       FEEDBACK DETAIL MODAL
+       ====================================================== -->
+  <div
+    id="adminDetailModal"
+    class="admin-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detailSubject"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="admin-modal-dialog">
+      <div class="admin-modal-header">
+        <div>
+          <p id="detailCategoryBadge" class="admin-kicker">CATEGORY</p>
+          <h2 id="detailSubject" class="admin-modal-title">Feedback Subject</h2>
+        </div>
+        <button id="detailCloseButton" class="admin-icon-close" type="button" aria-label="Close details">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18"></path>
+            <path d="M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="admin-detail-meta-grid">
+        <div>
+          <span>Visitor Name</span>
+          <strong id="detailName">Anonymous</strong>
+        </div>
+        <div>
+          <span>Email</span>
+          <strong id="detailEmail">Not provided</strong>
+        </div>
+        <div>
+          <span>Rating</span>
+          <strong id="detailRating">Not rated</strong>
+        </div>
+        <div>
+          <span>Submitted</span>
+          <strong id="detailDate">—</strong>
+        </div>
+      </div>
+
+      <div class="admin-detail-description-box">
+        <span>Full Description</span>
+        <p id="detailDescription"></p>
+      </div>
+
+      <div class="admin-detail-status-row">
+        <label class="admin-field" for="detailStatusSelect">
+          <span>Feedback Status</span>
+          <select id="detailStatusSelect">
+            <option value="new">New</option>
+            <option value="reviewed">Reviewed</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </label>
+
+        <button id="detailSaveStatusButton" class="admin-btn admin-btn-primary" type="button">
+          Update Status
+        </button>
+      </div>
+
+      <div class="admin-modal-footer">
+        <button id="detailDeleteButton" class="admin-btn admin-btn-danger" type="button">
+          Delete Feedback
+        </button>
+        <button id="detailDoneButton" class="admin-btn admin-btn-secondary" type="button">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       DELETE CONFIRMATION MODAL
+       ====================================================== -->
+  <div
+    id="adminDeleteModal"
+    class="admin-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteModalTitle"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="admin-modal-dialog admin-modal-dialog-sm">
+      <div class="admin-modal-header">
+        <div>
+          <p class="admin-kicker">CONFIRM DELETION</p>
+          <h2 id="deleteModalTitle" class="admin-modal-title">Delete Feedback?</h2>
+        </div>
+        <button id="deleteCancelIconButton" class="admin-icon-close" type="button" aria-label="Cancel deletion">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18"></path>
+            <path d="M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="admin-delete-copy">
+        Are you sure you want to permanently delete <strong id="deleteTargetSubject"></strong>? This action cannot be undone.
+      </p>
+
+      <div class="admin-modal-footer">
+        <button id="deleteCancelButton" class="admin-btn admin-btn-secondary" type="button">
+          Cancel
+        </button>
+        <button id="confirmDeleteButton" class="admin-btn admin-btn-danger-solid" type="button">
+          Delete Permanently
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

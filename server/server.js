@@ -1,6 +1,7 @@
+const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
-const { MongoClient } = require("mongodb");
+const { MongoClient, ObjectId } = require("mongodb");
 
 require("dotenv").config();
 
@@ -44,8 +45,8 @@ app.use(cors({
 
         callback(null, false);
     },
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type"]
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
 const feedbackJsonParser = express.json({ limit: "16kb" });
@@ -91,12 +92,203 @@ const FEEDBACK_CATEGORIES = [
     "General Suggestion"
 ];
 
+const FEEDBACK_STATUSES = ["new", "reviewed", "resolved"];
+
 const FEEDBACK_RATE_WINDOW_MS = 10 * 60 * 1000;
 const FEEDBACK_RATE_MAX =
     Number(process.env.FEEDBACK_RATE_LIMIT_MAX) > 0
         ? Number(process.env.FEEDBACK_RATE_LIMIT_MAX)
         : 10;
 const feedbackRateBuckets = new Map();
+
+const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_LOGIN_MAX_ATTEMPTS =
+    Number(process.env.ADMIN_LOGIN_MAX_ATTEMPTS) > 0
+        ? Number(process.env.ADMIN_LOGIN_MAX_ATTEMPTS)
+        : 10;
+const adminLoginBuckets = new Map();
+
+function getAdminSecret() {
+    return String(process.env.ADMIN_SECRET || "").trim();
+}
+
+function sha256Buffer(value) {
+    return crypto.createHash("sha256").update(String(value)).digest();
+}
+
+function signAdminToken(adminSecret) {
+    const now = Date.now();
+    const payload = {
+        role: "admin",
+        iat: now,
+        exp: now + ADMIN_TOKEN_TTL_MS
+    };
+    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
+    const signingKey = crypto
+        .createHmac("sha256", adminSecret)
+        .update("genshin-build-planner-admin-token-v1")
+        .digest();
+    const signature = crypto
+        .createHmac("sha256", signingKey)
+        .update(encodedPayload)
+        .digest("base64url");
+
+    return {
+        token: `${encodedPayload}.${signature}`,
+        expiresAt: new Date(payload.exp).toISOString()
+    };
+}
+
+function verifyAdminToken(token, adminSecret) {
+    if (!token || !adminSecret || typeof token !== "string") {
+        return null;
+    }
+
+    const parts = token.split(".");
+    if (parts.length !== 2) {
+        return null;
+    }
+
+    const [encodedPayload, providedSignature] = parts;
+    if (!encodedPayload || !providedSignature) {
+        return null;
+    }
+
+    const signingKey = crypto
+        .createHmac("sha256", adminSecret)
+        .update("genshin-build-planner-admin-token-v1")
+        .digest();
+    const expectedSignature = crypto
+        .createHmac("sha256", signingKey)
+        .update(encodedPayload)
+        .digest("base64url");
+
+    const providedBuf = Buffer.from(providedSignature);
+    const expectedBuf = Buffer.from(expectedSignature);
+    if (
+        providedBuf.length !== expectedBuf.length ||
+        !crypto.timingSafeEqual(providedBuf, expectedBuf)
+    ) {
+        return null;
+    }
+
+    try {
+        const payload = JSON.parse(
+            Buffer.from(encodedPayload, "base64url").toString("utf8")
+        );
+
+        if (
+            !payload ||
+            payload.role !== "admin" ||
+            typeof payload.exp !== "number" ||
+            payload.exp <= Date.now()
+        ) {
+            return null;
+        }
+
+        return payload;
+    } catch (error) {
+        return null;
+    }
+}
+
+function checkAdminLoginRateLimit(req, res, next) {
+    const now = Date.now();
+    const clientIp = String(req.ip || req.socket?.remoteAddress || "unknown");
+
+    for (const [key, timestamps] of adminLoginBuckets.entries()) {
+        const recent = timestamps.filter(ts => now - ts < ADMIN_LOGIN_WINDOW_MS);
+        if (recent.length === 0) {
+            adminLoginBuckets.delete(key);
+        } else {
+            adminLoginBuckets.set(key, recent);
+        }
+    }
+
+    const recentAttempts = (adminLoginBuckets.get(clientIp) || [])
+        .filter(ts => now - ts < ADMIN_LOGIN_WINDOW_MS);
+
+    if (recentAttempts.length >= ADMIN_LOGIN_MAX_ATTEMPTS) {
+        return res.status(429).json({
+            success: false,
+            message: "Too many login attempts. Please wait 15 minutes before trying again."
+        });
+    }
+
+    req._adminLoginIp = clientIp;
+    next();
+}
+
+function recordFailedAdminLogin(clientIp) {
+    const now = Date.now();
+    const recent = (adminLoginBuckets.get(clientIp) || [])
+        .filter(ts => now - ts < ADMIN_LOGIN_WINDOW_MS);
+    recent.push(now);
+    adminLoginBuckets.set(clientIp, recent);
+}
+
+function clearAdminLoginFailures(clientIp) {
+    adminLoginBuckets.delete(clientIp);
+}
+
+function requireAdminAuth(req, res, next) {
+    const adminSecret = getAdminSecret();
+    if (!adminSecret || adminSecret.length < 8) {
+        return res.status(503).json({
+            success: false,
+            message: "Admin authentication is not configured on the server."
+        });
+    }
+
+    const authHeader = String(req.headers.authorization || "");
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    const token = match ? match[1].trim() : "";
+
+    const payload = verifyAdminToken(token, adminSecret);
+    if (!payload) {
+        return res.status(401).json({
+            success: false,
+            message: "Unauthorized. Please sign in as administrator."
+        });
+    }
+
+    req.admin = payload;
+    next();
+}
+
+function escapeRegex(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function serializeFeedbackDocument(doc) {
+    if (!doc) {
+        return null;
+    }
+
+    const rawStatus = String(doc.status || "new").toLowerCase();
+    const status = FEEDBACK_STATUSES.includes(rawStatus) ? rawStatus : "new";
+
+    return {
+        _id: String(doc._id),
+        name: String(doc.name || ""),
+        category: String(doc.category || "General Suggestion"),
+        rating:
+            typeof doc.rating === "number" && doc.rating >= 1 && doc.rating <= 5
+                ? doc.rating
+                : null,
+        subject: String(doc.subject || ""),
+        description: String(doc.description || ""),
+        email: String(doc.email || ""),
+        status,
+        createdAt: doc.createdAt instanceof Date
+            ? doc.createdAt.toISOString()
+            : doc.createdAt || null,
+        updatedAt: doc.updatedAt instanceof Date
+            ? doc.updatedAt.toISOString()
+            : doc.updatedAt || null
+    };
+}
 
 function normalizeMaterialName(name) {
     return String(name || "")
@@ -285,7 +477,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 /* =========================================================
-   FEEDBACK API
+   FEEDBACK API (PUBLIC)
 ========================================================= */
 
 app.post(
@@ -329,6 +521,306 @@ app.post(
         }
     }
 );
+
+/* =========================================================
+   ADMIN AUTH & FEEDBACK MANAGEMENT API
+========================================================= */
+
+app.post("/api/admin/login", checkAdminLoginRateLimit, (req, res) => {
+    const adminSecret = getAdminSecret();
+    if (!adminSecret || adminSecret.length < 8) {
+        return res.status(503).json({
+            success: false,
+            message: "Admin authentication is not configured on the server."
+        });
+    }
+
+    const providedSecret = String(
+        req.body?.secret ?? req.body?.password ?? ""
+    ).trim();
+
+    if (!providedSecret) {
+        return res.status(400).json({
+            success: false,
+            message: "Please enter the admin secret."
+        });
+    }
+
+    const expectedHash = sha256Buffer(adminSecret);
+    const providedHash = sha256Buffer(providedSecret);
+
+    if (!crypto.timingSafeEqual(providedHash, expectedHash)) {
+        recordFailedAdminLogin(req._adminLoginIp);
+        return res.status(401).json({
+            success: false,
+            message: "Invalid admin secret."
+        });
+    }
+
+    clearAdminLoginFailures(req._adminLoginIp);
+    const { token, expiresAt } = signAdminToken(adminSecret);
+
+    res.json({
+        success: true,
+        token,
+        expiresAt
+    });
+});
+
+app.get("/api/admin/verify", requireAdminAuth, (req, res) => {
+    res.json({
+        success: true,
+        authenticated: true,
+        expiresAt: new Date(req.admin.exp).toISOString()
+    });
+});
+
+app.post("/api/admin/logout", requireAdminAuth, (req, res) => {
+    res.json({
+        success: true,
+        message: "Signed out successfully."
+    });
+});
+
+app.get("/api/admin/feedback/stats", requireAdminAuth, async (req, res) => {
+    try {
+        if (!feedbackCollection) {
+            return res.status(503).json({
+                success: false,
+                message: "Feedback database is unavailable."
+            });
+        }
+
+        const grouped = await feedbackCollection.aggregate([
+            {
+                $group: {
+                    _id: {
+                        $toLower: {
+                            $ifNull: ["$status", "new"]
+                        }
+                    },
+                    count: { $sum: 1 }
+                }
+            }
+        ]).toArray();
+
+        const stats = {
+            total: 0,
+            new: 0,
+            reviewed: 0,
+            resolved: 0
+        };
+
+        grouped.forEach(entry => {
+            const count = Number(entry.count) || 0;
+            stats.total += count;
+
+            if (entry._id === "reviewed") {
+                stats.reviewed += count;
+            } else if (entry._id === "resolved") {
+                stats.resolved += count;
+            } else {
+                stats.new += count;
+            }
+        });
+
+        res.json({
+            success: true,
+            stats
+        });
+    } catch (error) {
+        console.error("GET admin feedback stats error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to load feedback statistics."
+        });
+    }
+});
+
+app.get("/api/admin/feedback", requireAdminAuth, async (req, res) => {
+    try {
+        if (!feedbackCollection) {
+            return res.status(503).json({
+                success: false,
+                message: "Feedback database is unavailable."
+            });
+        }
+
+        const query = {};
+
+        const categoryParam = sanitizeText(req.query.category);
+        if (categoryParam && categoryParam.toLowerCase() !== "all") {
+            if (!FEEDBACK_CATEGORIES.includes(categoryParam)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category filter."
+                });
+            }
+            query.category = categoryParam;
+        }
+
+        const statusParam = sanitizeText(req.query.status).toLowerCase();
+        if (statusParam && statusParam !== "all") {
+            if (!FEEDBACK_STATUSES.includes(statusParam)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid status filter."
+                });
+            }
+
+            if (statusParam === "new") {
+                query.$or = [
+                    { status: "new" },
+                    { status: { $exists: false } },
+                    { status: null }
+                ];
+            } else {
+                query.status = statusParam;
+            }
+        }
+
+        const searchParam = sanitizeText(req.query.search).slice(0, 120);
+        if (searchParam) {
+            const regex = new RegExp(escapeRegex(searchParam), "i");
+            const searchFilter = {
+                $or: [
+                    { subject: regex },
+                    { name: regex },
+                    { description: regex }
+                ]
+            };
+
+            if (query.$or) {
+                query.$and = [{ $or: query.$or }, searchFilter];
+                delete query.$or;
+            } else {
+                query.$or = searchFilter.$or;
+            }
+        }
+
+        const documents = await feedbackCollection
+            .find(query)
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(500)
+            .toArray();
+
+        const items = documents.map(serializeFeedbackDocument);
+
+        res.json({
+            success: true,
+            items,
+            count: items.length
+        });
+    } catch (error) {
+        console.error("GET admin feedback list error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to load feedback submissions."
+        });
+    }
+});
+
+app.patch("/api/admin/feedback/:id/status", requireAdminAuth, async (req, res) => {
+    try {
+        if (!feedbackCollection) {
+            return res.status(503).json({
+                success: false,
+                message: "Feedback database is unavailable."
+            });
+        }
+
+        const feedbackId = String(req.params.id || "").trim();
+        if (!ObjectId.isValid(feedbackId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid feedback ID."
+            });
+        }
+
+        const nextStatus = sanitizeText(req.body?.status).toLowerCase();
+        if (!FEEDBACK_STATUSES.includes(nextStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: "Status must be new, reviewed, or resolved."
+            });
+        }
+
+        const updatedDoc = await feedbackCollection.findOneAndUpdate(
+            { _id: new ObjectId(feedbackId) },
+            {
+                $set: {
+                    status: nextStatus,
+                    updatedAt: new Date()
+                }
+            },
+            { returnDocument: "after" }
+        );
+
+        if (!updatedDoc) {
+            return res.status(404).json({
+                success: false,
+                message: "Feedback entry not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Feedback status updated.",
+            item: serializeFeedbackDocument(updatedDoc)
+        });
+    } catch (error) {
+        console.error("PATCH admin feedback status error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to update feedback status."
+        });
+    }
+});
+
+app.delete("/api/admin/feedback/:id", requireAdminAuth, async (req, res) => {
+    try {
+        if (!feedbackCollection) {
+            return res.status(503).json({
+                success: false,
+                message: "Feedback database is unavailable."
+            });
+        }
+
+        const feedbackId = String(req.params.id || "").trim();
+        if (!ObjectId.isValid(feedbackId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid feedback ID."
+            });
+        }
+
+        const result = await feedbackCollection.deleteOne({
+            _id: new ObjectId(feedbackId)
+        });
+
+        if (result.deletedCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Feedback entry not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Feedback entry deleted."
+        });
+    } catch (error) {
+        console.error("DELETE admin feedback error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to delete feedback entry."
+        });
+    }
+});
 
 /* =========================================================
    INVENTORY API
