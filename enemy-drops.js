@@ -109,8 +109,67 @@
         /Heart of the Secret Source/i,
         /Mistshroud Manifestation/i,
         /Mistshroud Plate/i,
-        /Mistshroud Helmet/i
+        /Mistshroud Helmet/i,
+        /Chimeric Core/i,
+        /Symbiotic Chimeric Nucleus/i,
+        /Prime Chimeric Nexus/i
     ];
+
+    const MANUAL_MITYA_DATA = {
+        ascension: {
+            costs: {
+                ascend1: [
+                    { id: 112149, name: "Chimeric Core", count: 3 }
+                ],
+                ascend2: [
+                    { id: 112149, name: "Chimeric Core", count: 15 }
+                ],
+                ascend3: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 12 }
+                ],
+                ascend4: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 18 }
+                ],
+                ascend5: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
+                ],
+                ascend6: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 24 }
+                ]
+            }
+        },
+        talent: {
+            costs: {
+                lvl2: [
+                    { id: 112149, name: "Chimeric Core", count: 6 }
+                ],
+                lvl3: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 3 }
+                ],
+                lvl4: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 4 }
+                ],
+                lvl5: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 6 }
+                ],
+                lvl6: [
+                    { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 9 }
+                ],
+                lvl7: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 4 }
+                ],
+                lvl8: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 6 }
+                ],
+                lvl9: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 9 }
+                ],
+                lvl10: [
+                    { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
+                ]
+            }
+        }
+    };
 
     let materials = [];
     let activeCharacter = "";
@@ -241,6 +300,17 @@
     }
 
     async function fetchCharacterData(api, name) {
+        const characterKey = String(name || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+
+        if (characterKey === "mitya") {
+            return api === TALENT_API
+                ? MANUAL_MITYA_DATA.talent
+                : MANUAL_MITYA_DATA.ascension;
+        }
+
         const response = await fetch(
             `${api}?query=${encodeURIComponent(name)}&resultLanguage=english`
         );
