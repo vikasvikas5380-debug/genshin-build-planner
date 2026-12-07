@@ -28,6 +28,26 @@
   <meta name="twitter:title" content="Genshin Build Planner">
   <meta name="twitter:description" content="A free Genshin Impact character build and upgrade calculator.">
 
+  <script>
+    (function () {
+      var STORAGE_KEY = "genshinBuildPlannerTheme";
+      var theme = "light";
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === "dark" || saved === "light") {
+          theme = saved;
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          theme = "dark";
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", theme === "dark" ? "#12151C" : "#F4F5F7");
+      }
+    })();
+  </script>
+
   <link rel="stylesheet" href="style.css">
 
   <script type="application/ld+json">
@@ -55,18 +75,6 @@
       <span class="logo-mark" aria-hidden="true">✦</span>
       <span>Genshin Build Planner</span>
     </div>
-
-    <button
-      id="navToggle"
-      class="nav-toggle"
-      type="button"
-      aria-label="Toggle navigation menu"
-      aria-expanded="false"
-    >
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
 
     <div class="nav-links" id="navLinks">
 
@@ -100,6 +108,45 @@
         <span>Inventory</span>
       </a>
 
+    </div>
+
+    <div class="nav-controls">
+      <button
+        id="themeToggleButton"
+        class="theme-toggle-btn"
+        type="button"
+        aria-label="Switch to dark theme"
+        aria-pressed="false"
+        title="Switch to dark theme"
+      >
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="M4.93 4.93l1.41 1.41"></path>
+          <path d="M17.66 17.66l1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="M6.34 17.66l-1.41 1.41"></path>
+          <path d="M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span class="theme-toggle-text">Dark</span>
+      </button>
+
+      <button
+        id="navToggle"
+        class="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
 
   </nav>
@@ -1696,6 +1743,7 @@
 <script src="dashboard.js"></script>
 <script src="config.js"></script>
 <script src="feedback.js"></script>
+<script src="theme.js"></script>
 
 </body> 
 
