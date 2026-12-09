@@ -113,7 +113,7 @@
             return "Enemy Drops";
         }
 
-        if (id >= 113000 && id < 114000) {
+        if ((id >= 113000 && id < 114000) || name === "damaged flint") {
             return "Boss Materials";
         }
 
@@ -132,7 +132,7 @@
             return "Enemy Drops";
         }
 
-        if (id >= 113000 && id < 114000) {
+        if ((id >= 113000 && id < 114000) || name === "damaged flint") {
             return "Boss Materials";
         }
 

@@ -112,7 +112,10 @@
         /Mistshroud Helmet/i,
         /Chimeric Core/i,
         /Symbiotic Chimeric Nucleus/i,
-        /Prime Chimeric Nexus/i
+        /Prime Chimeric Nexus/i,
+        /Ethereal Glimmershard/i,
+        /Ethereal Crystal/i,
+        /Ethereal Crystalscale Stone/i
     ];
 
     const MANUAL_MITYA_DATA = {
@@ -167,6 +170,120 @@
                 lvl10: [
                     { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
                 ]
+            }
+        }
+    };
+
+    const MANUAL_ENEMY_DROP_DATA = {
+        mitya: MANUAL_MITYA_DATA,
+        danica: {
+            ascension: {
+                costs: {
+                    ascend1: [
+                        { id: 112146, name: "Ethereal Glimmershard", count: 3 }
+                    ],
+                    ascend2: [
+                        { id: 112146, name: "Ethereal Glimmershard", count: 15 }
+                    ],
+                    ascend3: [
+                        { id: 112147, name: "Ethereal Crystal", count: 12 }
+                    ],
+                    ascend4: [
+                        { id: 112147, name: "Ethereal Crystal", count: 18 }
+                    ],
+                    ascend5: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 12 }
+                    ],
+                    ascend6: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 24 }
+                    ]
+                }
+            },
+            talent: {
+                costs: {
+                    lvl2: [
+                        { id: 112146, name: "Ethereal Glimmershard", count: 6 }
+                    ],
+                    lvl3: [
+                        { id: 112147, name: "Ethereal Crystal", count: 3 }
+                    ],
+                    lvl4: [
+                        { id: 112147, name: "Ethereal Crystal", count: 4 }
+                    ],
+                    lvl5: [
+                        { id: 112147, name: "Ethereal Crystal", count: 6 }
+                    ],
+                    lvl6: [
+                        { id: 112147, name: "Ethereal Crystal", count: 9 }
+                    ],
+                    lvl7: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 4 }
+                    ],
+                    lvl8: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 6 }
+                    ],
+                    lvl9: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 9 }
+                    ],
+                    lvl10: [
+                        { id: 112148, name: "Ethereal Crystalscale Stone", count: 12 }
+                    ]
+                }
+            }
+        },
+        anastasya: {
+            ascension: {
+                costs: {
+                    ascend1: [
+                        { id: 112149, name: "Chimeric Core", count: 3 }
+                    ],
+                    ascend2: [
+                        { id: 112149, name: "Chimeric Core", count: 15 }
+                    ],
+                    ascend3: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 12 }
+                    ],
+                    ascend4: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 18 }
+                    ],
+                    ascend5: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
+                    ],
+                    ascend6: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 24 }
+                    ]
+                }
+            },
+            talent: {
+                costs: {
+                    lvl2: [
+                        { id: 112149, name: "Chimeric Core", count: 6 }
+                    ],
+                    lvl3: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 3 }
+                    ],
+                    lvl4: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 4 }
+                    ],
+                    lvl5: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 6 }
+                    ],
+                    lvl6: [
+                        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 9 }
+                    ],
+                    lvl7: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 4 }
+                    ],
+                    lvl8: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 6 }
+                    ],
+                    lvl9: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 9 }
+                    ],
+                    lvl10: [
+                        { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
+                    ]
+                }
             }
         }
     };
@@ -305,10 +422,10 @@
             .toLowerCase()
             .replace(/[^a-z0-9]/g, "");
 
-        if (characterKey === "mitya") {
+        if (MANUAL_ENEMY_DROP_DATA[characterKey]) {
             return api === TALENT_API
-                ? MANUAL_MITYA_DATA.talent
-                : MANUAL_MITYA_DATA.ascension;
+                ? MANUAL_ENEMY_DROP_DATA[characterKey].talent
+                : MANUAL_ENEMY_DROP_DATA[characterKey].ascension;
         }
 
         const response = await fetch(

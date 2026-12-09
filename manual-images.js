@@ -199,6 +199,12 @@ const CHARACTER_ICON_OVERRIDES = {
   nefer:
     "Nefer",
 
+  anastasya:
+    "Anastasya",
+
+  danica:
+    "Danica",
+
   nicole:
     "Nicole",
 

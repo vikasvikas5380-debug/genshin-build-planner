@@ -91,7 +91,9 @@ const CHARACTER_BOSS_MATERIALS = [
     "Cyclic Military Kuuvahki Core",
     "Remnant of the Dreadwing",
     "Prismatic Severed Tail",
-    "Plume of the Fallen Watcher"
+    "Plume of the Fallen Watcher",
+    "Shattered Stability Anchor",
+    "Damaged Flint"
 
 ];
 

@@ -141,6 +141,116 @@ const MANUAL_TALENT_DATA = {
         { id: 104319, name: "Crown of Insight", count: 1 }
       ]
     }
+  },
+
+  danica: {
+    name: "Danica",
+    costs: {
+      lvl2: [
+        { id: 202, name: "Mora", count: 12500 },
+        { id: 104371, name: "Teachings of Glory", count: 3 },
+        { id: 112146, name: "Ethereal Glimmershard", count: 6 }
+      ],
+      lvl3: [
+        { id: 202, name: "Mora", count: 17500 },
+        { id: 104372, name: "Guide to Glory", count: 2 },
+        { id: 112147, name: "Ethereal Crystal", count: 3 }
+      ],
+      lvl4: [
+        { id: 202, name: "Mora", count: 25000 },
+        { id: 104372, name: "Guide to Glory", count: 4 },
+        { id: 112147, name: "Ethereal Crystal", count: 4 }
+      ],
+      lvl5: [
+        { id: 202, name: "Mora", count: 30000 },
+        { id: 104372, name: "Guide to Glory", count: 6 },
+        { id: 112147, name: "Ethereal Crystal", count: 6 }
+      ],
+      lvl6: [
+        { id: 202, name: "Mora", count: 37500 },
+        { id: 104372, name: "Guide to Glory", count: 9 },
+        { id: 112147, name: "Ethereal Crystal", count: 9 }
+      ],
+      lvl7: [
+        { id: 202, name: "Mora", count: 120000 },
+        { id: 104373, name: "Philosophies of Glory", count: 4 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 4 },
+        { id: 113088, name: "Twisted Withered Branch", count: 1 }
+      ],
+      lvl8: [
+        { id: 202, name: "Mora", count: 260000 },
+        { id: 104373, name: "Philosophies of Glory", count: 6 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 6 },
+        { id: 113088, name: "Twisted Withered Branch", count: 1 }
+      ],
+      lvl9: [
+        { id: 202, name: "Mora", count: 450000 },
+        { id: 104373, name: "Philosophies of Glory", count: 12 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 9 },
+        { id: 113088, name: "Twisted Withered Branch", count: 2 }
+      ],
+      lvl10: [
+        { id: 202, name: "Mora", count: 700000 },
+        { id: 104373, name: "Philosophies of Glory", count: 16 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 12 },
+        { id: 113088, name: "Twisted Withered Branch", count: 2 },
+        { id: 104319, name: "Crown of Insight", count: 1 }
+      ]
+    }
+  },
+
+  anastasya: {
+    name: "Anastasya",
+    costs: {
+      lvl2: [
+        { id: 202, name: "Mora", count: 12500 },
+        { id: 104365, name: "Teachings of Charity", count: 3 },
+        { id: 112149, name: "Chimeric Core", count: 6 }
+      ],
+      lvl3: [
+        { id: 202, name: "Mora", count: 17500 },
+        { id: 104366, name: "Guide to Charity", count: 2 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 3 }
+      ],
+      lvl4: [
+        { id: 202, name: "Mora", count: 25000 },
+        { id: 104366, name: "Guide to Charity", count: 4 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 4 }
+      ],
+      lvl5: [
+        { id: 202, name: "Mora", count: 30000 },
+        { id: 104366, name: "Guide to Charity", count: 6 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 6 }
+      ],
+      lvl6: [
+        { id: 202, name: "Mora", count: 37500 },
+        { id: 104366, name: "Guide to Charity", count: 9 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 9 }
+      ],
+      // Weekly Boss material (x18 across 3 talents at lvl 7-10) for Anastasya is intentionally
+      // omitted until the Version 7.3 Metatron (M.E.T.A.) drop name/ID is verified.
+      lvl7: [
+        { id: 202, name: "Mora", count: 120000 },
+        { id: 104367, name: "Philosophies of Charity", count: 4 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 4 }
+      ],
+      lvl8: [
+        { id: 202, name: "Mora", count: 260000 },
+        { id: 104367, name: "Philosophies of Charity", count: 6 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 6 }
+      ],
+      lvl9: [
+        { id: 202, name: "Mora", count: 450000 },
+        { id: 104367, name: "Philosophies of Charity", count: 12 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 9 }
+      ],
+      lvl10: [
+        { id: 202, name: "Mora", count: 700000 },
+        { id: 104367, name: "Philosophies of Charity", count: 16 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 12 },
+        { id: 104319, name: "Crown of Insight", count: 1 }
+      ]
+    }
   }
 };
 

@@ -124,6 +124,117 @@ const MANUAL_ASCENSION_DATA = {
         { id: 112148, name: "Ethereal Crystalscale Stone", count: 24 }
       ]
     }
+  },
+
+  danica: {
+    name: "Danica",
+    elementText: "Electro",
+    weaponText: "Claymore",
+    rarity: 5,
+    costs: {
+      ascend1: [
+        { id: 202, name: "Mora", count: 20000 },
+        { id: 104141, name: "Vajrada Amethyst Sliver", count: 1 },
+        { id: 101276, name: "Flockingweed", count: 3 },
+        { id: 112146, name: "Ethereal Glimmershard", count: 3 }
+      ],
+
+      ascend2: [
+        { id: 202, name: "Mora", count: 40000 },
+        { id: 104142, name: "Vajrada Amethyst Fragment", count: 3 },
+        // Damaged Flint (Chimeric Shellspinner normal boss): verified name; API ID not yet published
+        { id: null, name: "Damaged Flint", count: 2 },
+        { id: 101276, name: "Flockingweed", count: 10 },
+        { id: 112146, name: "Ethereal Glimmershard", count: 15 }
+      ],
+
+      ascend3: [
+        { id: 202, name: "Mora", count: 60000 },
+        { id: 104142, name: "Vajrada Amethyst Fragment", count: 6 },
+        { id: null, name: "Damaged Flint", count: 4 },
+        { id: 101276, name: "Flockingweed", count: 20 },
+        { id: 112147, name: "Ethereal Crystal", count: 12 }
+      ],
+
+      ascend4: [
+        { id: 202, name: "Mora", count: 80000 },
+        { id: 104143, name: "Vajrada Amethyst Chunk", count: 3 },
+        { id: null, name: "Damaged Flint", count: 8 },
+        { id: 101276, name: "Flockingweed", count: 30 },
+        { id: 112147, name: "Ethereal Crystal", count: 18 }
+      ],
+
+      ascend5: [
+        { id: 202, name: "Mora", count: 100000 },
+        { id: 104143, name: "Vajrada Amethyst Chunk", count: 6 },
+        { id: null, name: "Damaged Flint", count: 12 },
+        { id: 101276, name: "Flockingweed", count: 45 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 12 }
+      ],
+
+      ascend6: [
+        { id: 202, name: "Mora", count: 120000 },
+        { id: 104144, name: "Vajrada Amethyst Gemstone", count: 6 },
+        { id: null, name: "Damaged Flint", count: 20 },
+        { id: 101276, name: "Flockingweed", count: 60 },
+        { id: 112148, name: "Ethereal Crystalscale Stone", count: 24 }
+      ]
+    }
+  },
+
+  anastasya: {
+    name: "Anastasya",
+    elementText: "Cryo",
+    weaponText: "Bow",
+    rarity: 5,
+    costs: {
+      ascend1: [
+        { id: 202, name: "Mora", count: 20000 },
+        { id: 104161, name: "Shivada Jade Sliver", count: 1 },
+        { id: 101273, name: "Fairy Wormwood", count: 3 },
+        { id: 112149, name: "Chimeric Core", count: 3 }
+      ],
+
+      ascend2: [
+        { id: 202, name: "Mora", count: 40000 },
+        { id: 104162, name: "Shivada Jade Fragment", count: 3 },
+        { id: 113093, name: "Shattered Stability Anchor", count: 2 },
+        { id: 101273, name: "Fairy Wormwood", count: 10 },
+        { id: 112149, name: "Chimeric Core", count: 15 }
+      ],
+
+      ascend3: [
+        { id: 202, name: "Mora", count: 60000 },
+        { id: 104162, name: "Shivada Jade Fragment", count: 6 },
+        { id: 113093, name: "Shattered Stability Anchor", count: 4 },
+        { id: 101273, name: "Fairy Wormwood", count: 20 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 12 }
+      ],
+
+      ascend4: [
+        { id: 202, name: "Mora", count: 80000 },
+        { id: 104163, name: "Shivada Jade Chunk", count: 3 },
+        { id: 113093, name: "Shattered Stability Anchor", count: 8 },
+        { id: 101273, name: "Fairy Wormwood", count: 30 },
+        { id: 112150, name: "Symbiotic Chimeric Nucleus", count: 18 }
+      ],
+
+      ascend5: [
+        { id: 202, name: "Mora", count: 100000 },
+        { id: 104163, name: "Shivada Jade Chunk", count: 6 },
+        { id: 113093, name: "Shattered Stability Anchor", count: 12 },
+        { id: 101273, name: "Fairy Wormwood", count: 45 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 12 }
+      ],
+
+      ascend6: [
+        { id: 202, name: "Mora", count: 120000 },
+        { id: 104164, name: "Shivada Jade Gemstone", count: 6 },
+        { id: 113093, name: "Shattered Stability Anchor", count: 20 },
+        { id: 101273, name: "Fairy Wormwood", count: 60 },
+        { id: 112151, name: "Prime Chimeric Nexus", count: 24 }
+      ]
+    }
   }
 };
 

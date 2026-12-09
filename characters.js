@@ -45,6 +45,14 @@ const characters = [
   },
 
   {
+    id: "anastasya",
+    name: "Anastasya",
+    element: "Cryo",
+    weapon: "Bow",
+    rarity: 5
+  },
+
+  {
     id: "amber",
     name: "Amber",
     element: "Pyro",
@@ -209,6 +217,14 @@ const characters = [
     element: "Hydro",
     weapon: "Sword",
     rarity: 4
+  },
+
+  {
+    id: "danica",
+    name: "Danica",
+    element: "Electro",
+    weapon: "Claymore",
+    rarity: 5
   },
 
   {

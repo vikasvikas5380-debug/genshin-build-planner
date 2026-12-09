@@ -38,6 +38,7 @@
         Admonition: "Monday",
         Equity: "Monday",
         Contention: "Monday",
+        Charity: "Monday",
 
         Resistance: "Tuesday",
         Diligence: "Tuesday",
@@ -51,7 +52,8 @@
         Light: "Wednesday",
         Praxis: "Wednesday",
         Order: "Wednesday",
-        Conflict: "Wednesday"
+        Conflict: "Wednesday",
+        Glory: "Wednesday"
     };
 
     let currentMaterials = [];
@@ -598,6 +600,18 @@
     }
 
     async function fetchTalentData(characterName) {
+        const normalizedKey = String(characterName || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+
+        if (
+            typeof MANUAL_TALENT_DATA !== "undefined" &&
+            MANUAL_TALENT_DATA?.[normalizedKey]?.costs
+        ) {
+            return MANUAL_TALENT_DATA[normalizedKey];
+        }
+
         const response = await fetch(
             `${API_URL}?query=${encodeURIComponent(
                 characterName
