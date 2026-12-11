@@ -689,7 +689,18 @@
 
         link.id = "farmingNavLink";
         link.href = "#farmingSchedule";
-        link.textContent = "Farming Schedule";
+        link.innerHTML = `
+            <span class="nav-icon" aria-hidden="true">
+                <img
+                    src="assets/icons/nav/farming-domains.png"
+                    alt=""
+                    class="nav-icon-img nav-icon-gold"
+                    width="24"
+                    height="24"
+                >
+            </span>
+            <span>Farming Schedule</span>
+        `;
 
         navLinks.appendChild(link);
     }
