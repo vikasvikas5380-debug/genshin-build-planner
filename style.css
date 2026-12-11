@@ -5688,11 +5688,29 @@ html[data-theme="dark"] .nav-icon-img.nav-icon-gold {
 }
 
 #calculator .target-section,
-#calculator .talent-card,
 #calculator .build-summary {
   background: var(--surface-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+}
+
+#calculator .talent-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+#calculator .talent-card.is-talent-active {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--gold-soft) 100%);
+  border-color: rgba(184, 154, 96, 0.68);
+  box-shadow: 0 4px 16px rgba(184, 154, 96, 0.12);
+}
+
+html[data-theme="dark"] #calculator .talent-card.is-talent-active {
+  background: linear-gradient(180deg, var(--surface-elevated) 0%, rgba(207, 175, 110, 0.13) 100%);
+  border-color: rgba(212, 180, 114, 0.62);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(212, 180, 114, 0.16);
 }
 
 #calculator .talent-card:hover {
@@ -5702,9 +5720,61 @@ html[data-theme="dark"] .nav-icon-img.nav-icon-gold {
 }
 
 #calculator .talent-icon {
-  color: var(--gold-bright);
-  background: var(--gold-soft);
-  border: 1px solid rgba(184, 154, 96, 0.38);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  color: #E5C88B;
+  background: radial-gradient(circle at 35% 30%, #3A4557 0%, #242C3A 100%);
+  border: 1.5px solid rgba(184, 154, 96, 0.42);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.14), 0 2px 6px rgba(39, 52, 66, 0.18);
+  padding: 5px;
+  opacity: 0.78;
+  transition: opacity 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+#calculator .talent-card.is-talent-active .talent-icon {
+  opacity: 1;
+  border-color: rgba(212, 180, 114, 0.85);
+  box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.18), 0 3px 10px rgba(184, 154, 96, 0.28);
+}
+
+html[data-theme="dark"] #calculator .talent-icon {
+  background: radial-gradient(circle at 35% 30%, #313B4D 0%, #1C222D 100%);
+  border-color: rgba(212, 180, 114, 0.36);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] #calculator .talent-card.is-talent-active .talent-icon {
+  border-color: rgba(229, 200, 139, 0.82);
+  box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(207, 175, 110, 0.24);
+}
+
+.talent-icon-img {
+  width: 28px;
+  height: 28px;
+  max-width: 28px;
+  max-height: 28px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.talent-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: #E5C88B;
 }
 
 #calculator .target-result,

@@ -1162,6 +1162,10 @@ function selectCharacter(
   buildCharacterDetails.textContent =
     `${character.element} • ${character.weapon}`;
 
+  if (typeof updateBuildTalentIcons === "function") {
+    updateBuildTalentIcons(character);
+  }
+
 
   /*
     Show selected character
@@ -1558,7 +1562,26 @@ function updateSliderValues() {
   */
 
   updateBuildSummary();
+  updateTalentCardActiveStates();
 
+}
+
+function updateTalentCardActiveStates() {
+  const pairs = [
+    ["talentCardNormal", normalAttackFrom, normalAttackTo],
+    ["talentCardSkill", skillFrom, skillTo],
+    ["talentCardBurst", burstFrom, burstTo]
+  ];
+
+  pairs.forEach(([cardId, fromInput, toInput]) => {
+    const card = document.getElementById(cardId);
+    if (!card || !fromInput || !toInput) {
+      return;
+    }
+
+    const isActive = Number(toInput.value) > Number(fromInput.value);
+    card.classList.toggle("is-talent-active", isActive);
+  });
 }
 
 

@@ -1127,6 +1127,217 @@ async function calculateTalentMaterials() {
 }
 
 // ============================================================
+// CHARACTER-SPECIFIC TALENT ICONS & CACHING
+// ============================================================
+
+const LOCAL_TALENT_ICON_CHARACTERS = new Set([
+  "aino", "albedo", "alhaitham", "aloy", "alyosha", "amber", "arataki-itto",
+  "arlecchino", "baizhu", "barbara", "beidou", "bennett", "candace", "charlotte",
+  "chasca", "chevreuse", "chiori", "chongyun", "citlali", "clorinde", "collei",
+  "columbina", "cyno", "dahlia", "dehya", "diluc", "diona", "dori", "durin",
+  "emilie", "escoffier", "eula", "faruzan", "fischl", "flins", "freminet",
+  "furina", "gaming", "ganyu", "gorou", "hu-tao", "iansan", "ifa", "illuga",
+  "ineffa", "jahoda", "jean", "kachina", "kaedehara-kazuha", "kaeya",
+  "kamisato-ayaka", "kamisato-ayato", "kaveh", "keqing", "kinich", "kirara",
+  "klee", "kujousara", "kuki-shinobu", "lan-yan", "lauma", "layla", "linnea",
+  "lisa", "lohen", "lynette", "lyney", "mavuika", "mika", "mitya", "mona",
+  "mualani", "nahida", "navia", "nefer", "neuvillette", "nicole", "nilou",
+  "ningguang", "noelle", "odette", "ororon", "prune", "qiqi", "raiden-shogun",
+  "razor", "rosaria", "sandrone", "sangonomiya-kokomi", "sayu", "sethos",
+  "shenhe", "shikanoin-heizou", "sigewinne", "skirk", "sucrose", "tartaglia",
+  "thoma", "tighnari", "traveler", "valeriy", "varesa", "varka", "venti",
+  "vesna", "vodyanitsa", "wanderer", "wriothesley", "xiangling", "xianyun",
+  "xiao", "xilonen", "xingqiu", "xinyan", "yae-miko", "yanfei", "yaoyao",
+  "yelan", "yoimiya", "yumemizuki-mizuki", "yun-jin", "zhongli", "zibai"
+]);
+
+const WEAPON_NORMAL_ATTACK_ICONS = {
+  sword: "assets/icons/talents/common/sword.png",
+  bow: "assets/icons/talents/common/bow.png",
+  polearm: "assets/icons/talents/common/polearm.png",
+  claymore: "assets/icons/talents/common/claymore.png",
+  catalyst: "assets/icons/talents/common/catalyst.png"
+};
+
+// Characters whose authentic Elemental Skill / Burst artwork is not yet available
+const UNAVAILABLE_TALENT_ARTWORK_IDS = new Set([
+  "anastasya",
+  "danica",
+  "wonderland-manekin"
+]);
+
+const characterTalentIconCache = new Map();
+let latestTalentIconRequestId = 0;
+
+function normalizeCharacterMatchName(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function getNormalAttackIconSources(character) {
+  const weaponKey = String(character?.weapon || "").trim().toLowerCase();
+  const localPath = WEAPON_NORMAL_ATTACK_ICONS[weaponKey] || "";
+  return localPath ? [localPath] : [];
+}
+
+function renderTalentSlotIcon(containerId, label, sources, fallbackText) {
+  const container = document.getElementById(containerId);
+  if (!container) {
+    return;
+  }
+
+  container.innerHTML = "";
+  const sourceList = Array.isArray(sources) ? sources.filter(Boolean) : [];
+
+  const fallback = document.createElement("span");
+  fallback.className = "talent-icon-fallback";
+  fallback.textContent = fallbackText;
+  fallback.title = sourceList.length
+    ? label
+    : `${label} icon unavailable`;
+
+  if (!sourceList.length) {
+    container.appendChild(fallback);
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.className = "talent-icon-img";
+  img.width = 28;
+  img.height = 28;
+  img.alt = "";
+  img.title = label;
+
+  let index = 0;
+  img.src = sourceList[index];
+  img.addEventListener("error", () => {
+    index += 1;
+    if (index < sourceList.length) {
+      img.src = sourceList[index];
+    } else {
+      img.remove();
+      fallback.title = `${label} icon unavailable`;
+      container.appendChild(fallback);
+    }
+  });
+
+  container.appendChild(img);
+}
+
+async function resolveCharacterTalentIconSet(character) {
+  const id = String(character?.id || "").trim().toLowerCase();
+  const name = String(character?.name || "").trim();
+  const weapon = String(character?.weapon || "").trim().toLowerCase();
+  const cacheKey = `${id}:${weapon}`;
+
+  if (characterTalentIconCache.has(cacheKey)) {
+    return characterTalentIconCache.get(cacheKey);
+  }
+
+  const normalSources = getNormalAttackIconSources(character);
+
+  if (LOCAL_TALENT_ICON_CHARACTERS.has(id)) {
+    const iconSet = {
+      normal: normalSources,
+      skill: [`assets/icons/talents/${id}/skill.png`],
+      burst: [`assets/icons/talents/${id}/burst.png`]
+    };
+    characterTalentIconCache.set(cacheKey, iconSet);
+    return iconSet;
+  }
+
+  if (!name || UNAVAILABLE_TALENT_ARTWORK_IDS.has(id)) {
+    const fallbackSet = {
+      normal: normalSources,
+      skill: [],
+      burst: []
+    };
+    characterTalentIconCache.set(cacheKey, fallbackSet);
+    return fallbackSet;
+  }
+
+  const queryName = id === "traveler" ? "Traveler (Anemo)" : name;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(
+      `${TALENT_API}?query=${encodeURIComponent(queryName)}&resultLanguage=english`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timeout);
+
+    if (response.ok) {
+      const text = await response.text();
+      if (text && text.trim()) {
+        const data = JSON.parse(text);
+        const exactMatch =
+          normalizeCharacterMatchName(data?.name) === normalizeCharacterMatchName(queryName);
+
+        if (exactMatch && data?.images) {
+          const iconSet = {
+            normal: data.images.filename_combat1
+              ? [...normalSources, ...buildTalentImageSources(null, data.images.filename_combat1)]
+              : normalSources,
+            skill: buildTalentImageSources(null, data.images.filename_combat2),
+            burst: buildTalentImageSources(null, data.images.filename_combat3)
+          };
+          characterTalentIconCache.set(cacheKey, iconSet);
+          return iconSet;
+        }
+      }
+    }
+  } catch {
+    // Fall back gracefully when offline or API does not yet include character artwork
+  }
+
+  const emptySet = {
+    normal: normalSources,
+    skill: [],
+    burst: []
+  };
+  characterTalentIconCache.set(cacheKey, emptySet);
+  return emptySet;
+}
+
+async function updateBuildTalentIcons(character) {
+  if (!character) {
+    return;
+  }
+
+  const requestId = ++latestTalentIconRequestId;
+  const charName = character.name || "Character";
+
+  const iconSet = await resolveCharacterTalentIconSet(character);
+  if (requestId !== latestTalentIconRequestId) {
+    return;
+  }
+
+  renderTalentSlotIcon(
+    "normalTalentIcon",
+    `${charName} — Normal Attack`,
+    iconSet.normal,
+    "⚔"
+  );
+  renderTalentSlotIcon(
+    "skillTalentIcon",
+    `${charName} — Elemental Skill`,
+    iconSet.skill,
+    "◆"
+  );
+  renderTalentSlotIcon(
+    "burstTalentIcon",
+    `${charName} — Elemental Burst`,
+    iconSet.burst,
+    "◆"
+  );
+}
+
+window.updateBuildTalentIcons = updateBuildTalentIcons;
+
+// ============================================================
 // INITIALIZE
 // ============================================================
 
