@@ -603,6 +603,61 @@ function addInventoryStyles() {
         }
 
 
+        .inventory-control-actions {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+            flex-shrink: 0;
+
+        }
+
+
+        .inventory-export-button {
+
+            height: 42px;
+
+            padding: 0 16px;
+
+            background: #d6b36a;
+
+            border: 1px solid #b89a60;
+
+            border-radius: 6px;
+
+            color: #171a24;
+
+            font-weight: 600;
+
+            cursor: pointer;
+
+        }
+
+
+        .inventory-export-status {
+
+            margin: 0 0 14px;
+
+            padding: 10px 14px;
+
+            border-radius: 6px;
+
+            background: rgba(214, 179, 106, 0.14);
+
+            border: 1px solid rgba(214, 179, 106, 0.45);
+
+            color: #f3e4c3;
+
+            font-size: 13px;
+
+        }
+
+
         .inventory-search {
 
             width: 100%;
@@ -1072,15 +1127,39 @@ function createInventoryPanel() {
             >
 
 
-            <button
-                id="inventoryResetButton"
-                class="inventory-reset-button"
-                type="button"
+            <div
+                class="inventory-control-actions"
             >
-                Reset Inventory
-            </button>
+
+                <button
+                    id="inventoryExportPdfButton"
+                    class="inventory-export-button"
+                    type="button"
+                >
+                    Export Inventory PDF
+                </button>
+
+
+                <button
+                    id="inventoryResetButton"
+                    class="inventory-reset-button"
+                    type="button"
+                >
+                    Reset Inventory
+                </button>
+
+            </div>
 
         </div>
+
+
+        <div
+            id="inventoryExportStatus"
+            class="inventory-export-status"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></div>
 
 
         <div
@@ -2138,6 +2217,634 @@ function setupInventoryControls() {
 
     }
 
+
+    const exportPdfButton =
+        document.getElementById(
+            "inventoryExportPdfButton"
+        );
+
+
+    if (exportPdfButton) {
+
+        exportPdfButton.addEventListener(
+            "click",
+            exportInventoryPdf
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// EXPORT INVENTORY AS PDF
+// ============================================================
+
+const EXPORT_CATEGORY_ORDER = [
+    "Mora",
+    "Character Ascension",
+    "Boss Materials",
+    "Talent Upgrades",
+    "Local Specialties",
+    "Enemy Drops",
+    "Other Materials"
+];
+
+const EXPORT_LOCAL_SPECIALTIES = [
+    "Amakumo Fruit", "Beryl Conch", "Brilliant Chrysanthemum", "Calla Lily",
+    "Cecilia", "Clearwater Jade", "Cor Lapis", "Crystal Marrow",
+    "Dandelion Seed", "Dendrobium", "Dracolite", "Etherwing Moth",
+    "Fairy Wormwood", "Flockingweed", "Fluorescent Fungus", "Frostlamp Flower",
+    "Glaze Lily", "Glowing Hornshroom", "Henna Berry", "Jueyun Chili",
+    "Kalpalata Lotus", "Kristallfold", "Lakelight Lily", "Lumidouce Bell",
+    "Lumitoile", "Moonfall Silver", "Mourning Flower", "Naku Weed",
+    "Nilotpala Lotus", "Noctilucous Jade", "Onikabuto", "Padisarah",
+    "Philanemo Mushroom", "Pine Amber", "Portable Bearing", "Qingxin",
+    "Quenepa Berry", "Rainbow Rose", "Redcrest", "Romaritime Flower",
+    "Rukkhashava Mushrooms", "Sakura Bloom", "Sand Grease Pupa", "Sango Pearl",
+    "Saurian Claw Succulent", "Scarab", "Sea Ganoderma", "Silk Flower",
+    "Skysplit Gembloom", "Small Lamp Grass", "Sprayfeather Gill",
+    "Spring of the First Dewdrop", "Starconch", "Subdetection Unit",
+    "Trishiraite", "Valberry", "Violetgrass", "Windwheel Aster",
+    "Winter Icelea", "Withering Purpurbloom", "Wolfhook"
+];
+
+const EXPORT_KNOWN_BOSS_NAMES = [
+    "Damaged Flint",
+    "Shattered Stability Anchor",
+    "Severed Tail of the Sky-Roamer",
+    "Shard of a Foul Legacy"
+];
+
+const EXPORT_ENEMY_DROP_REGEXES = [
+    /slime condensate|slime secretions|slime concentrate/i,
+    /damaged mask|stained mask|ominous mask/i,
+    /divining scroll|sealed scroll|forbidden curse scroll/i,
+    /firm arrowhead|sharp arrowhead|weathered arrowhead/i,
+    /heavy horn|black bronze horn|black crystal horn/i,
+    /dead ley line/i,
+    /chaos device|chaos circuit|chaos core|chaos gear|chaos axis|chaos oculus|chaos storage|chaos module|chaos bolt/i,
+    /mist grass/i,
+    /sacrificial knife/i,
+    /recruit's insignia|sergeant's insignia|lieutenant's insignia/i,
+    /treasure hoarder insignia|silver raven insignia|golden raven insignia/i,
+    /whopperflower nectar|shimmering nectar|energy nectar/i,
+    /fragile bone shard|sturdy bone shard|fossilized bone shard/i,
+    /handguard$/i,
+    /spectral husk|spectral heart|spectral nucleus/i,
+    /dismal prism|crystal prism|polarizing prism/i,
+    /concealed claw|concealed unguis|concealed talon/i,
+    /gloomy statuette|dark statuette|deathly statuette/i,
+    /fungal spores|luminescent pollen|crystalline cyst dust/i,
+    /inactivated fungal nucleus|dormant fungal nucleus|robust fungal nucleus/i,
+    /faded red satin|trimmed red silk|rich red brocade/i,
+    /desiccated shell|sturdy shell|marked shell/i,
+    /dropped flower|treasured flower|wanderer's blooming flower/i,
+    /meshing gear|mechanical spur gear|artificed dynamic gear/i,
+    /transoceanic pearl|transoceanic chunk|xenochromatic crystal/i,
+    /rift core|foreign synapse|alien life core/i,
+    /old operative's pocket watch|operative's standard pocket watch|operative's constancy/i,
+    /feathery fin|lunar fin|chasmlight fin/i,
+    /ruined hilt|splintered hilt|still-smoldering hilt/i,
+    /juvenile fang|seasoned fang|tyrant's fang/i,
+    /sentry's wooden whistle|warrior's metal whistle|saurian-crowned warrior's golden whistle/i,
+    /axis of the secret source|sheath of the secret source|heart of the secret source/i,
+    /shard of a shattered will|locus of a clear will|sigil of a striding will/i,
+    /refractive bud|bewildering broadleaf|illusory leafcoil/i,
+    /cold-cracked shellshard|warm back-shell|blazing prism-shell/i,
+    /mistshroud manifestation|mistshroud plate|mistshroud helmet/i,
+    /chimeric core|symbiotic chimeric nucleus|prime chimeric nexus/i,
+    /ethereal glimmershard|ethereal crystal|ethereal crystalscale stone/i,
+    /tattered warrant|immaculate warrant|frost-etched warrant/i,
+    /broken drive shaft|reinforced drive shaft|precision drive shaft/i
+];
+
+function classifyMaterialId(id, name) {
+    const numId = Number(id);
+    const lowerName = String(name || "").toLowerCase();
+
+    if (numId === 202 || lowerName === "mora") {
+        return "Mora";
+    }
+    if (numId >= 101000 && numId < 102000) {
+        return "Local Specialties";
+    }
+    if (numId >= 112000 && numId < 113000) {
+        return "Enemy Drops";
+    }
+    if (numId >= 113000 && numId < 114000) {
+        return "Boss Materials";
+    }
+    if (numId >= 104300 && numId < 104400) {
+        return "Talent Upgrades";
+    }
+    if (numId >= 104100 && numId < 104200) {
+        return "Character Ascension";
+    }
+    return null;
+}
+
+function buildExportMetadataLookup() {
+    const lookup = new Map();
+
+    function registerEntry(name, category) {
+        const cleanName = String(name || "").trim();
+        if (!cleanName) {
+            return;
+        }
+        const key = inventoryKey(cleanName);
+        const existing = lookup.get(key);
+        if (!existing) {
+            lookup.set(key, { name: cleanName, category: category || null });
+        } else if (!existing.category && category) {
+            existing.category = category;
+        }
+    }
+
+    inventoryMaterials.forEach(mat => {
+        if (mat?.name) {
+            registerEntry(mat.name, null);
+        }
+    });
+
+    if (
+        typeof window.GenshinMaterialsRequirements?.getSummary === "function"
+    ) {
+        try {
+            const summary = window.GenshinMaterialsRequirements.getSummary();
+            if (Array.isArray(summary?.materials)) {
+                summary.materials.forEach(mat => {
+                    const cat = Array.isArray(mat.categories)
+                        ? mat.categories[0]
+                        : null;
+                    registerEntry(mat.name, cat);
+                });
+            }
+        } catch {
+            // Ignore summary read errors during export metadata lookup
+        }
+    }
+
+    if (typeof MANUAL_ASCENSION_DATA !== "undefined" && MANUAL_ASCENSION_DATA) {
+        Object.values(MANUAL_ASCENSION_DATA).forEach(entry => {
+            Object.values(entry?.costs || {}).forEach(list => {
+                if (Array.isArray(list)) {
+                    list.forEach(item => {
+                        registerEntry(
+                            item?.name,
+                            classifyMaterialId(item?.id, item?.name)
+                        );
+                    });
+                }
+            });
+        });
+    }
+
+    if (typeof MANUAL_TALENT_DATA !== "undefined" && MANUAL_TALENT_DATA) {
+        Object.values(MANUAL_TALENT_DATA).forEach(entry => {
+            Object.values(entry?.costs || {}).forEach(list => {
+                if (Array.isArray(list)) {
+                    list.forEach(item => {
+                        registerEntry(
+                            item?.name,
+                            classifyMaterialId(item?.id, item?.name)
+                        );
+                    });
+                }
+            });
+        });
+    }
+
+    if (typeof CHARACTER_BOSS_MATERIALS !== "undefined" && Array.isArray(CHARACTER_BOSS_MATERIALS)) {
+        CHARACTER_BOSS_MATERIALS.forEach(name => {
+            registerEntry(name, "Boss Materials");
+        });
+    }
+
+    if (typeof WEEKLY_BOSS_MATERIALS !== "undefined" && Array.isArray(WEEKLY_BOSS_MATERIALS)) {
+        WEEKLY_BOSS_MATERIALS.forEach(name => {
+            registerEntry(name, "Boss Materials");
+        });
+    }
+
+    EXPORT_KNOWN_BOSS_NAMES.forEach(name => {
+        registerEntry(name, "Boss Materials");
+    });
+
+    EXPORT_LOCAL_SPECIALTIES.forEach(name => {
+        registerEntry(name, "Local Specialties");
+    });
+
+    registerEntry("Mora", "Mora");
+    registerEntry("Crown of Insight", "Talent Upgrades");
+
+    return lookup;
+}
+
+function formatFallbackMaterialName(key) {
+    const smallWords = new Set([
+        "of", "the", "to", "a", "an", "and", "in", "for", "with", "that", "from", "on"
+    ]);
+    return String(key || "")
+        .split(" ")
+        .filter(Boolean)
+        .map((word, idx) => {
+            const lower = word.toLowerCase();
+            if (idx > 0 && smallWords.has(lower)) {
+                return lower;
+            }
+            return lower.charAt(0).toUpperCase() + lower.slice(1);
+        })
+        .join(" ");
+}
+
+function classifyExportMaterialCategory(key, displayName, metaCategory) {
+    if (metaCategory && EXPORT_CATEGORY_ORDER.includes(metaCategory)) {
+        return metaCategory;
+    }
+
+    const lower = String(key || displayName || "").toLowerCase();
+
+    if (lower === "mora") {
+        return "Mora";
+    }
+
+    if (
+        /^(teachings of |guide to |philosophies of )/i.test(lower) ||
+        lower === "crown of insight"
+    ) {
+        return "Talent Upgrades";
+    }
+
+    if (
+        /(agnidus agate|varunada lazurite|vajrada amethyst|vayuda turquoise|shivada jade|prithiva topaz|nagadus emerald|brilliant diamond)\s+(sliver|fragment|chunk|gemstone)$/i.test(
+            lower
+        )
+    ) {
+        return "Character Ascension";
+    }
+
+    if (
+        EXPORT_ENEMY_DROP_REGEXES.some(regex => regex.test(lower))
+    ) {
+        return "Enemy Drops";
+    }
+
+    return "Other Materials";
+}
+
+function getExportInventorySnapshot() {
+    const stored = getInventoryStorage();
+    const lookup = buildExportMetadataLookup();
+    const items = [];
+
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+        return items;
+    }
+
+    Object.entries(stored).forEach(([rawKey, rawValue]) => {
+        const key = inventoryKey(rawKey);
+        if (!key) {
+            return;
+        }
+
+        const numeric = Number(rawValue);
+        if (!Number.isFinite(numeric) || numeric < 0) {
+            return;
+        }
+
+        const quantity = Math.floor(numeric);
+        const meta = lookup.get(key);
+        const name = meta?.name || formatFallbackMaterialName(key);
+        const category = classifyExportMaterialCategory(key, name, meta?.category);
+
+        items.push({
+            key,
+            name,
+            category,
+            quantity
+        });
+    });
+
+    items.sort((a, b) => {
+        const catDiff =
+            EXPORT_CATEGORY_ORDER.indexOf(a.category) -
+            EXPORT_CATEGORY_ORDER.indexOf(b.category);
+        if (catDiff !== 0) {
+            return catDiff;
+        }
+        return a.name.localeCompare(b.name);
+    });
+
+    return items;
+}
+
+function formatExportDateFilePart(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatExportTimestamp(date) {
+    const datePart = formatExportDateFilePart(date);
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+    return `${datePart} ${hours}:${minutes}:${seconds}`;
+}
+
+function setExportStatusMessage(message, isError = false) {
+    const statusEl = document.getElementById("inventoryExportStatus");
+    if (!statusEl) {
+        return;
+    }
+
+    statusEl.textContent = message;
+    statusEl.classList.toggle("is-error", Boolean(isError));
+    statusEl.hidden = !message;
+}
+
+function exportInventoryPdf() {
+    const jsPDFConstructor = window.jspdf?.jsPDF;
+
+    if (typeof jsPDFConstructor !== "function") {
+        setExportStatusMessage(
+            "Unable to generate PDF: PDF library is not loaded.",
+            true
+        );
+        return;
+    }
+
+    try {
+        const now = new Date();
+        const items = getExportInventorySnapshot();
+        const uniqueMaterials = items.length;
+        const totalOwnedQuantity = items.reduce(
+            (sum, item) => sum + item.quantity,
+            0
+        );
+
+        const grouped = new Map();
+        EXPORT_CATEGORY_ORDER.forEach(cat => grouped.set(cat, []));
+        items.forEach(item => {
+            if (!grouped.has(item.category)) {
+                grouped.set(item.category, []);
+            }
+            grouped.get(item.category).push(item);
+        });
+
+        const doc = new jsPDFConstructor({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4"
+        });
+
+        if (typeof doc.autoTable !== "function") {
+            setExportStatusMessage(
+                "Unable to generate PDF: PDF table plugin is not loaded.",
+                true
+            );
+            return;
+        }
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const marginX = 14;
+        const contentWidth = pageWidth - marginX * 2;
+        const headerColor = [39, 52, 66];
+        const goldColor = [184, 154, 96];
+        const mutedColor = [110, 122, 136];
+        const borderColor = [214, 220, 228];
+
+        // Page 1 Header & Inventory Summary
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(17);
+        doc.setTextColor(...headerColor);
+        doc.text("Genshin Build Planner \u2013 Inventory Report", marginX, 20);
+
+        doc.setDrawColor(...goldColor);
+        doc.setLineWidth(0.7);
+        doc.line(marginX, 23.5, pageWidth - marginX, 23.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.setTextColor(...mutedColor);
+        doc.text(`Exported: ${formatExportTimestamp(now)}`, marginX, 29.5);
+
+        // Summary KPI Strip
+        const summaryTop = 34;
+        const summaryHeight = 16;
+        const boxGap = 4;
+        const boxWidth = (contentWidth - boxGap * 2) / 3;
+        const activeCategories = Array.from(grouped.values()).filter(
+            list => list.length > 0
+        ).length;
+
+        const summaryCards = [
+            {
+                label: "UNIQUE MATERIALS",
+                value: formatNumber(uniqueMaterials)
+            },
+            {
+                label: "TOTAL OWNED QUANTITY",
+                value: formatNumber(totalOwnedQuantity)
+            },
+            {
+                label: "CATEGORIES",
+                value: formatNumber(activeCategories)
+            }
+        ];
+
+        summaryCards.forEach((card, index) => {
+            const x = marginX + index * (boxWidth + boxGap);
+            doc.setFillColor(248, 249, 251);
+            doc.setDrawColor(...borderColor);
+            doc.setLineWidth(0.35);
+            doc.roundedRect(x, summaryTop, boxWidth, summaryHeight, 2, 2, "FD");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.5);
+            doc.setTextColor(...goldColor);
+            doc.text(card.label, x + 4, summaryTop + 5.5);
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.setTextColor(...headerColor);
+            doc.text(card.value, x + 4, summaryTop + 12.5);
+        });
+
+        let cursorY = summaryTop + summaryHeight + 9;
+
+        if (items.length === 0) {
+            doc.setFillColor(248, 249, 251);
+            doc.setDrawColor(...goldColor);
+            doc.setLineWidth(0.4);
+            doc.roundedRect(marginX, cursorY, contentWidth, 28, 2.5, 2.5, "FD");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11.5);
+            doc.setTextColor(...headerColor);
+            doc.text("Your inventory is currently empty.", marginX + 6, cursorY + 10.5);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.setTextColor(...mutedColor);
+            doc.text(
+                "No materials are saved in your inventory yet. Record owned quantities in the Inventory section and export again.",
+                marginX + 6,
+                cursorY + 18,
+                { maxWidth: contentWidth - 12 }
+            );
+        } else {
+            EXPORT_CATEGORY_ORDER.forEach(category => {
+                const categoryItems = grouped.get(category) || [];
+                if (!categoryItems.length) {
+                    return;
+                }
+
+                // Prevent orphan category heading near the bottom of a page
+                if (cursorY > pageHeight - 40) {
+                    doc.addPage();
+                    cursorY = 20;
+                }
+
+                const categoryTotalQty = categoryItems.reduce(
+                    (sum, item) => sum + item.quantity,
+                    0
+                );
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+                doc.setTextColor(...headerColor);
+                doc.text(category, marginX, cursorY);
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8.5);
+                doc.setTextColor(...mutedColor);
+                doc.text(
+                    `${categoryItems.length} item${categoryItems.length === 1 ? "" : "s"}  |  Total: ${formatNumber(categoryTotalQty)}`,
+                    pageWidth - marginX,
+                    cursorY,
+                    { align: "right" }
+                );
+
+                cursorY += 2.5;
+
+                doc.autoTable({
+                    startY: cursorY,
+                    margin: {
+                        left: marginX,
+                        right: marginX,
+                        top: 20,
+                        bottom: 18
+                    },
+                    head: [[
+                        "Material Name",
+                        "Category",
+                        "Owned Quantity",
+                        "Notes"
+                    ]],
+                    body: categoryItems.map(item => [
+                        item.name,
+                        item.category,
+                        formatNumber(item.quantity),
+                        ""
+                    ]),
+                    theme: "grid",
+                    showHead: "everyPage",
+                    rowPageBreak: "avoid",
+                    styles: {
+                        font: "helvetica",
+                        fontSize: 9,
+                        cellPadding: { top: 2.6, right: 3.2, bottom: 2.6, left: 3.2 },
+                        textColor: headerColor,
+                        lineColor: borderColor,
+                        lineWidth: 0.25,
+                        valign: "middle"
+                    },
+                    headStyles: {
+                        fillColor: headerColor,
+                        textColor: [255, 255, 255],
+                        fontStyle: "bold",
+                        fontSize: 8.5,
+                        lineColor: headerColor
+                    },
+                    alternateRowStyles: {
+                        fillColor: [248, 250, 252]
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 64, halign: "left" },
+                        1: { cellWidth: 42, halign: "left" },
+                        2: { cellWidth: 32, halign: "right", fontStyle: "bold" },
+                        3: { cellWidth: contentWidth - 138, halign: "left" }
+                    },
+                    didParseCell: data => {
+                        if (data.section === "head" && data.column.index === 2) {
+                            data.cell.styles.halign = "right";
+                        }
+                    }
+                });
+
+                cursorY = (doc.lastAutoTable?.finalY || cursorY) + 8;
+            });
+        }
+
+        // Running header on continuation pages and Page X of Y footer on every page
+        const totalPages = doc.getNumberOfPages();
+        for (let page = 1; page <= totalPages; page += 1) {
+            doc.setPage(page);
+
+            if (page > 1) {
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(9);
+                doc.setTextColor(...headerColor);
+                doc.text("Genshin Build Planner \u2013 Inventory Report", marginX, 13);
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8.5);
+                doc.setTextColor(...mutedColor);
+                doc.text(formatExportTimestamp(now), pageWidth - marginX, 13, {
+                    align: "right"
+                });
+
+                doc.setDrawColor(...goldColor);
+                doc.setLineWidth(0.35);
+                doc.line(marginX, 15.5, pageWidth - marginX, 15.5);
+            }
+
+            doc.setDrawColor(...borderColor);
+            doc.setLineWidth(0.25);
+            doc.line(marginX, pageHeight - 13, pageWidth - marginX, pageHeight - 13);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(...mutedColor);
+            doc.text("Genshin Build Planner Inventory Snapshot", marginX, pageHeight - 8.5);
+            doc.text(`Page ${page} of ${totalPages}`, pageWidth - marginX, pageHeight - 8.5, {
+                align: "right"
+            });
+        }
+
+        const filename = `Genshin_Inventory_${formatExportDateFilePart(now)}.pdf`;
+        doc.save(filename);
+
+        if (items.length === 0) {
+            setExportStatusMessage(
+                `Inventory is currently empty. Exported empty-state PDF (${filename}).`
+            );
+        } else {
+            setExportStatusMessage(
+                `Exported ${formatNumber(uniqueMaterials)} materials (${formatNumber(totalOwnedQuantity)} total owned) to ${filename}.`
+            );
+        }
+    } catch (error) {
+        console.error("Failed to export inventory PDF:", error);
+        setExportStatusMessage(
+            "Unable to generate the inventory PDF. Please try again.",
+            true
+        );
+    }
 }
 
 

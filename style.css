@@ -6335,14 +6335,62 @@ html body .farming-task-category {
   color: var(--gold-bright) !important;
 }
 
+html body .inventory-control-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  flex-shrink: 0 !important;
+}
+
 html body .farming-btn-primary,
 html body .cd-button,
-html body .ed-button {
+html body .ed-button,
+html body .inventory-export-button {
   background: linear-gradient(135deg, #CCB179 0%, var(--gold) 100%) !important;
   border: 1px solid #A88B52 !important;
   color: #1F2A36 !important;
   font-weight: 500 !important;
   border-radius: 9px !important;
+}
+
+html body .inventory-export-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 42px !important;
+  height: auto !important;
+  padding: 10px 18px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  box-shadow: 0 3px 10px rgba(184, 154, 96, 0.2) !important;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), filter 0.2s ease !important;
+}
+
+html body .inventory-export-button:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: var(--shadow-glow) !important;
+  filter: brightness(1.03) !important;
+}
+
+html body .inventory-export-status {
+  margin: 0 0 14px !important;
+  padding: 10px 14px !important;
+  border-radius: 9px !important;
+  background: var(--gold-soft) !important;
+  border: 1px solid var(--border-gold) !important;
+  color: var(--text) !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+
+html body .inventory-export-status.is-error {
+  background: var(--danger-soft) !important;
+  border-color: var(--danger) !important;
+  color: var(--danger-strong) !important;
 }
 
 html body .farming-btn-secondary,
